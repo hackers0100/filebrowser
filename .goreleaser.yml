@@ -13,11 +13,8 @@ builds:
     main: main.go
     binary: filebrowser
     goos:
-      - darwin
       - linux
       - windows
-      - freebsd
-      - openbsd
     goarch:
       - amd64
       - "386"
