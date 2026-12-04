@@ -95,6 +95,14 @@
         transition: 0.1s ease opacity;
         -webkit-transition: 0.1s ease opacity;
       }
+      #grid-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: -100;
+      }
 
       #loading.done {
         opacity: 0;
@@ -165,6 +173,59 @@
         <div class="bounce3"></div>
       </div>
     </div>
+    <canvas id="grid-canvas"></canvas>
+    <script>
+      (function(){
+        const c=document.getElementById('grid-canvas');
+        const ctx=c.getContext('2d');
+        let W,H,vx,vy,t=0;
+        function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;vx=W/2;vy=H/2;}
+        window.addEventListener('resize',resize);resize();
+        const S=20,S2=8,SPEED=0.7;
+        function clip(x1,y1,x2,y2,lines){
+          ctx.save();ctx.beginPath();ctx.rect(x1,y1,x2-x1,y2-y1);ctx.clip();
+          for(const [ax,ay,bx,by,a,lw] of lines){
+            ctx.strokeStyle='rgba(255,107,53,'+a+')';ctx.lineWidth=lw;
+            ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+          }
+          ctx.restore();
+        }
+        function frame(){
+          ctx.clearRect(0,0,W,H);ctx.fillStyle='#0b0d11';ctx.fillRect(0,0,W,H);
+          const off=(t*SPEED)%1,hw=W/2,hh=H/2;
+          // floor
+          const fl=[];
+          for(let r=0;r<=S;r++){const z=(r+off)/S,e=z*z*z;fl.push([vx-hw*e,vy+(H-vy)*e,vx+hw*e,vy+(H-vy)*e,Math.min(e*1.8,0.5),e*1.1]);}
+          for(let i=-S2;i<=S2;i++){fl.push([vx,vy,vx+(i/S2)*hw,H,(1-Math.abs(i/S2)*0.6)*0.35,0.6]);}
+          clip(0,vy,W,H,fl);
+          // ceiling
+          const cl=[];
+          for(let r=0;r<=S;r++){const z=(r+off)/S,e=z*z*z;cl.push([vx-hw*e,vy-vy*e,vx+hw*e,vy-vy*e,Math.min(e*1.4,0.38),e*0.9]);}
+          for(let i=-S2;i<=S2;i++){cl.push([vx,vy,vx+(i/S2)*hw,0,(1-Math.abs(i/S2)*0.6)*0.22,0.5]);}
+          clip(0,0,W,vy,cl);
+          // left wall
+          const ll=[];
+          for(let r=0;r<=S;r++){const z=(r+off)/S,e=z*z*z;ll.push([vx-vx*e,vy-hh*e,vx-vx*e,vy+hh*e,Math.min(e*1.4,0.38),e*0.9]);}
+          for(let i=-S;i<=S;i++){ll.push([vx,vy,0,vy+(i/S)*hh,(1-Math.abs(i/S)*0.6)*0.22,0.5]);}
+          clip(0,0,vx,H,ll);
+          // right wall
+          const rl=[];
+          for(let r=0;r<=S;r++){const z=(r+off)/S,e=z*z*z;rl.push([vx+(W-vx)*e,vy-hh*e,vx+(W-vx)*e,vy+hh*e,Math.min(e*1.4,0.38),e*0.9]);}
+          for(let i=-S;i<=S;i++){rl.push([vx,vy,W,vy+(i/S)*hh,(1-Math.abs(i/S)*0.6)*0.22,0.5]);}
+          clip(vx,0,W,H,rl);
+          // glow
+          const glow=ctx.createRadialGradient(vx,vy,0,vx,vy,W*0.28);
+          glow.addColorStop(0,'rgba(255,107,53,0.1)');glow.addColorStop(1,'rgba(255,107,53,0)');
+          ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+          // vignette
+          const vig=ctx.createRadialGradient(vx,vy,H*0.05,vx,vy,Math.max(W,H)*0.8);
+          vig.addColorStop(0,'rgba(11,13,17,0)');vig.addColorStop(0.55,'rgba(11,13,17,0.05)');vig.addColorStop(1,'rgba(11,13,17,0.97)');
+          ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+          t+=0.016;requestAnimationFrame(frame);
+        }
+        frame();
+      })();
+    </script>
 
     <script type="module" src="/src/main.ts"></script>
 
